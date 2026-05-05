@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>好运刮刮卡 | 金榜题名·逢考必过</title>
+    <style>
+        * {
+            user-select: none; /* 避免刮卡时拖动/选中文字，提升触感 */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f9a825 0%, #ff6f00 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Noto Sans CJK SC', 'Roboto', system-ui, -apple-system, 'Microsoft YaHei', sans-serif;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* 刮卡主容器 */
+        .scratch-card {
+            background: #fff9ef;
+            border-radius: 48px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+            padding: 20px 20px 25px;
+            text-align: center;
+            transition: transform 0.2s ease;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .scratch-card:hover {
+            transform: scale(1.01);
+        }
+
+        /* 标题区 */
+        .title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #c62828, #ff8f00);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 8px;
+        }
+
+        .sub {
+            font-size: 0.85rem;
+            color: #ef6c00;
+            background: #fff0e0;
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 50px;
+            font-weight: 500;
+            margin-bottom: 18px;
+            backdrop-filter: blur(2px);
+        }
+
+        /* 刮卡区域包装 (相对定位 涂层画布覆盖) */
+        .card-area {
+            position: relative;
+            margin: 10px 0 20px 0;
+            border-radius: 36px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+            background: #fce4c3;
+            /* 柔和底纹 */
+            background-image: radial-gradient(circle at 25% 40%, rgba(255,215,150,0.4) 2%, transparent 2.5%);
+            background-size: 28px 28px;
+        }
+
+        /* 底层显示好运祝福 (卡片底纹) */
+        .prize-layer {
+            background: linear-gradient(135deg, #fff4e6, #ffe0b5);
+            border-radius: 36px;
+            padding: 40px 20px;
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-sizing: border-box;
+            border: 2px solid #ffd966;
+            transition: all 0.2s;
+        }
+
+        .bless-text {
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: linear-gradient(125deg, #bf360c, #fb8c00);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.1);
+            margin: 12px 0;
+            word-break: break-word;
+        }
+
+        .exam-icon {
+            font-size: 3.4rem;
+            margin-bottom: 10px;
+            filter: drop-shadow(2px 4px 8px rgba(0,0,0,0.15));
+        }
+
+        .hint-tip {
+            font-size: 0.9rem;
+            color: #b95b0d;
+            background: rgba(255,235,190,0.7);
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-weight: 500;
+            backdrop-filter: blur(2px);
+        }
+
+        /* 涂层 Canvas 绝对定位覆盖 */
+        .coating-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 36px;
+            cursor: pointer;
+            touch-action: none;  /* 提升触屏刮擦流畅，禁止滚动 */
+            box-shadow: inset 0 0 0 2px rgba(255,215,130,0.8);
+        }
+
+        /* 按钮组 */
+        .button-group {
+            display: flex;
+            gap: 18px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            border: none;
+            background: #ffecb3;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 1rem;
+            color: #b85c00;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 5px 0 #c97e2a;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #c97e2a;
+        }
+
+        .btn-primary {
+            background: #ffc107;
+            color: #5d2e00;
+            box-shadow: 0 5px 0 #e07c1f;
+        }
+
+        .btn-primary:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #e07c1f;
+        }
+
+        .footer-note {
+            font-size: 0.7rem;
+            color: #b57934;
+            margin-top: 24px;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 480px) {
+            .bless-text {
+                font-size: 1.8rem;
+            }
+            .exam-icon {
+                font-size: 2.6rem;
+            }
+            .prize-layer {
+                padding: 30px 12px;
+                min-height: 180px;
+            }
+            .btn {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+            .title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="scratch-card">
+    <div class="title">✨ 好运刮刮卡 ✨</div>
+    <div class="sub">🎓 金榜题名 · 考的全会 🎓</div>
+
+    <!-- 刮卡区域：底层奖品内容 + 上层涂层canvas -->
+    <div class="card-area" id="scratchContainer" style="position: relative;">
+        <!-- 底层内容：随机好运词 + 考试吉祥图标 -->
+        <div class="prize-layer" id="prizeLayer">
+            <div class="exam-icon" id="examIcon">🎉</div>
+            <div class="bless-text" id="blessText">刮开涂层<br>收获好运</div>
+            <div class="hint-tip">👇 轻轻刮开涂层 👇</div>
+        </div>
+        <!-- 涂层 Canvas -->
+        <canvas id="scratchCanvas" class="coating-canvas" width="500" height="320"></canvas>
+    </div>
+
+    <div class="button-group">
+        <button class="btn" id="resetBtn">🔄 新刮卡 · 换好运</button>
+        <button class="btn btn-primary" id="revealAllBtn">✨ 一键刮开 ✨</button>
+    </div>
+    <div class="footer-note">⭐ 好运专属 ｜ 刮出考试祝福 ⭐</div>
+</div>
+
+<script>
+    (function(){
+        // ---------- 考试好运词库（随机且都是好运）----------
+        const LUCK_MESSAGES = [
+            { text: "📖 金榜题名", icon: "🏆", desc: "状元及第 · 科场得意" },
+            { text: "✨ 考的全会", icon: "📚", desc: "蒙的全对 · 智慧爆棚" },
+            { text: "🎯 超常发挥", icon: "⚡", desc: "思维敏捷 · 下笔有神" },
+            { text: "🍀 逢考必过", icon: "🍀", desc: "锦鲤护体 · 门门高分" },
+            { text: "💯 满分上岸", icon: "💯", desc: "实力运气兼备" },
+            { text: "🌟 学霸附体", icon: "🧠", desc: "过目不忘 · 思路全开" },
+            { text: "🎓 顺利录取", icon: "🎓", desc: "心愿达成 · 理想学府" },
+            { text: "⛵ 一帆风顺", icon: "⛵", desc: "考试顺遂 · 心之所向" },
+            { text: "🔥 黑马逆袭", icon: "🐎", desc: "惊艳全场 · 名列前茅" },
+            { text: "⭐ 智慧满分", icon: "⭐", desc: "逻辑满分 · 作文出彩" },
+            { text: "🦾 稳过拿A", icon: "📈", desc: "每一科都优秀" },
+            { text: "🏅 状元之才", icon: "🏅", desc: "名列榜首 · 光耀门楣" }
+        ];
+
+        // 获取DOM元素
+        const canvas = document.getElementById('scratchCanvas');
+        const ctx = canvas.getContext('2d');
+        const prizeTextDiv = document.getElementById('blessText');
+        const prizeIconSpan = document.getElementById('examIcon');
+
+        // 容器获取实际CSS尺寸 (用于坐标映射)
+        const container = document.getElementById('scratchContainer');
+        
+        // 重置涂层、随机短语所需的状态
+        let isDrawing = false;      // 是否正在刮擦
+        let lastX = 0, lastY = 0;   // 上一点的坐标(画布实际坐标)
+        
+        // 涂层画笔线宽 (刮擦半径 手感舒适)
+        const BRUSH_SIZE = 32;      // 刮擦笔刷半径(32px)触感顺滑
+        
+        // 固定canvas绘图表面宽高 (为了涂层效果细腻，设定宽高为500x320 保持比例)
+        // 注意: 我们在CSS中设定了canvas width:100%高度自适应，但canvas绘图表面尺寸必须是绝对像素，通过width/height属性实现。
+        // 为了保证涂层细腻且映射正确，设置canvas绘图平面为 500x320 (和容器比例协调)
+        const CANVAS_WIDTH = 500;
+        const CANVAS_HEIGHT = 320;
+        
+        // 设置canvas实际像素尺寸 (重要: 刮擦映射需要用这个尺寸!)
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = CANVAS_HEIGHT;
+        
+        // 涂层绘制函数: 采用磨砂银灰色质感 + 镭射细闪感
+        function drawCoating() {
+            if (!ctx) return;
+            // 恢复默认合成模式
+            ctx.globalCompositeOperation = 'source-over';
+            // 银灰底纹 + 微光径向渐变 + 颗粒感
+            const grad = ctx.createLinearGradient(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            grad.addColorStop(0, '#b0b3b8');
+            grad.addColorStop(0.3, '#9a9da2');
+            grad.addColorStop(0.7, '#c2c5ca');
+            grad.addColorStop(1, '#8f9298');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            
+            // 增加金属刮刮乐纹理: 斜纹小点 & 局部高光
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = 'rgba(255, 248, 205, 0.2)';
+            for(let i = 0; i < 180; i++) {
+                ctx.beginPath();
+                ctx.arc(Math.random() * CANVAS_WIDTH, Math.random() * CANVAS_HEIGHT, Math.random() * 2.5 + 0.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(70, 70, 80, 0.12)';
+            for(let i = 0; i < 120; i++) {
+                ctx.beginPath();
+                ctx.arc(Math.random() * CANVAS_WIDTH, Math.random() * CANVAS_HEIGHT, Math.random() * 2 + 0.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // 添加磨砂文字: “刮好运”
+            ctx.font = `bold ${CANVAS_WIDTH * 0.09}px "Segoe UI", system-ui`;
+            ctx.fillStyle = 'rgba(255, 255, 245, 0.45)';
+            ctx.shadowBlur = 0;
+            ctx.textAlign = 'center';
+            ctx.fillText("✨ 刮好运 ✨", CANVAS_WIDTH/2, CANVAS_HEIGHT/2);
+            ctx.font = `${CANVAS_WIDTH * 0.045}px "Segoe UI"`;
+            ctx.fillStyle = 'rgba(230, 220, 180, 0.6)';
+            ctx.fillText("← 刮开涂层 →", CANVAS_WIDTH/2, CANVAS_HEIGHT - 40);
+            ctx.textAlign = 'left';
+            // 额外光晕
+            ctx.fillStyle = 'rgba(255,215,0,0.15)';
+            for(let i=0;i<80;i++) {
+                ctx.beginPath();
+                ctx.arc(Math.random() * CANVAS_WIDTH, Math.random() * CANVAS_HEIGHT, Math.random() * 3 + 1, 0, Math.PI*2);
+                ctx.fill();
+            }
+        }
+        
+        // 重置涂层 (完全覆盖，不留透明痕迹)
+        function resetCoating() {
+            drawCoating();      // 重新绘制银色涂层
+            // 确保任何状态重置，不再影响后续刮擦模式
+            ctx.globalCompositeOperation = 'source-over';
+        }
+        
+        // 随机抽取一个好运 (考试祝福)
+        function getRandomLuck() {
+            const randomIndex = Math.floor(Math.random() * LUCK_MESSAGES.length);
+            return LUCK_MESSAGES[randomIndex];
+        }
+        
+        // 更新底层显示的好运内容 (文本+图标)
+        function updatePrizeContent(luckItem) {
+            if (!luckItem) return;
+            // 显示主祝福语 (可以换行，友好)
+            prizeTextDiv.innerHTML = luckItem.text;
+            // 显示对应的图标
+            prizeIconSpan.innerHTML = luckItem.icon;
+            // 可额外加一个小后缀 或者保留原来的提示文字，但为了满福, 修改hint也可以?
+            const hintDiv = document.querySelector('.hint-tip');
+            if (hintDiv && luckItem.desc) {
+                // 保持优雅，显示细描述 但不强制
+                hintDiv.innerHTML = `🍀 ${luckItem.desc} 🍀`;
+            }
+        }
+        
+        // 重置全部: 新随机好运 + 涂层完全重置 (全新刮卡)
+        function fullyResetAndNewLuck() {
+            // 随机抽取新好运
+            const newLuck = getRandomLuck();
+            updatePrizeContent(newLuck);
+            // 涂层重置 (完全覆盖)
+            resetCoating();
+            // 重置绘画状态标志，避免残留状态
+            isDrawing = false;
+            lastX = 0;
+            lastY = 0;
+        }
+        
+        // 一键刮开涂层全部 (让涂层完全透明，显示底层所有祝福)
+        function revealAllCoating() {
+            // 将整个涂层canvas清空为全透明 (destination-out会擦除所有但更干脆直接用clearRect)
+            ctx.globalCompositeOperation = 'source-over'; 
+            ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            // 为保证视觉，涂层完全消失 显示底层完整祝福
+            // 但是为了完全透明，还可以加一个兜底，确保涂层没有任何残留像素
+            ctx.fillStyle = 'rgba(0,0,0,0)';
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            // 重置操作状态，防止半透明误触
+            isDrawing = false;
+        }
+        
+        // ------- 刮擦核心逻辑 (基于destination-out实现擦除涂层) --------
+        // 将鼠标/触摸事件坐标映射到canvas实际像素坐标 (500x320范围)
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = CANVAS_WIDTH / rect.width;    // canvas实际绘图宽度 / CSS显示宽度
+            const scaleY = CANVAS_HEIGHT / rect.height;
+            let clientX, clientY;
+            
+            if (e.touches) {
+                // 触摸事件
+                if (e.touches.length === 0) return null;
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            
+            let canvasX = (clientX - rect.left) * scaleX;
+            let canvasY = (clientY - rect.top) * scaleY;
+            // 边界裁剪
+            canvasX = Math.min(Math.max(0, canvasX), CANVAS_WIDTH);
+            canvasY = Math.min(Math.max(0, canvasY), CANVAS_HEIGHT);
+            return { x: canvasX, y: canvasY };
+        }
+        
+        // 执行刮擦（擦除涂层 绘图模式 destination-out）
+        function scratchAt(x, y, isSinglePoint = false, previousPoint = null) {
+            if (!ctx) return;
+            // 保证擦除模式下 像素变透明
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.beginPath();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = BRUSH_SIZE;
+            
+            if (previousPoint) {
+                // 画线段连接上一个点和当前点，实现平滑擦除
+                ctx.moveTo(previousPoint.x, previousPoint.y);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+            } else {
+                // 没有上一个点，直接绘制圆点 (单击/起始点)
+                ctx.arc(x, y, BRUSH_SIZE / 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // 额外加强一次圆点填充确保小区域完全刮开 (更细腻)
+            ctx.beginPath();
+            ctx.arc(x, y, BRUSH_SIZE / 2.2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 恢复合成模式避免干扰后续绘制，但后续还会每次重设，没关系
+            // 注意不要恢复全局，一直保持刮擦需要每次重新设置, 但每次 scratchAt 都设置了 destination-out
+            // 但为了安全，在每次调用后可以不恢复，下一次调用前重新设置就行 (当前已经ok)
+        }
+        
+        // 开始刮擦 (鼠标/手指按下)
+        function startScratch(e) {
+            e.preventDefault();
+            isDrawing = true;
+            const coords = getCanvasCoords(e);
+            if (!coords) return;
+            lastX = coords.x;
+            lastY = coords.y;
+            // 刮擦单个圆点，让涂层出现小洞
+            scratchAt(lastX, lastY, true, null);
+        }
+        
+        // 刮擦移动中
+        function scratchMove(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const coords = getCanvasCoords(e);
+            if (!coords) return;
+            const currentX = coords.x;
+            const currentY = coords.y;
+            // 使用上一次点绘制线段，平滑擦除
+            scratchAt(currentX, currentY, false, { x: lastX, y: lastY });
+            lastX = currentX;
+            lastY = currentY;
+        }
+        
+        // 结束刮擦
+        function endScratch(e) {
+            isDrawing = false;
+            lastX = 0;
+            lastY = 0;
+            e.preventDefault();
+        }
+        
+        // ---- 事件绑定 兼容鼠标与触摸事件 ----
+        function attachEvents() {
+            // 鼠标事件
+            canvas.addEventListener('mousedown', startScratch);
+            window.addEventListener('mousemove', (e) => {
+                if (isDrawing) {
+                    // 需要确保画布里鼠标移动时 依旧是涂层canvas区域内
+                    // 但是为了防止移出canvas外依然呼哧, 可校验
+                    const rect = canvas.getBoundingClientRect();
+                    if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+                        scratchMove(e);
+                    } else {
+                        endScratch(e);
+                    }
+                }
+            });
+            window.addEventListener('mouseup', endScratch);
+            
+            // 触摸事件 (移动端)
+            canvas.addEventListener('touchstart', startScratch, { passive: false });
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                scratchMove(e);
+            }, { passive: false });
+            canvas.addEventListener('touchend', endScratch);
+            canvas.addEventListener('touchcancel', endScratch);
+            
+            // 避免从canvas外部释放鼠标时卡绘画状态
+            document.body.addEventListener('mouseup', endScratch);
+        }
+        
+        // 初始化涂层及默认好运内容 (首次加载)
+        function initScratchCard() {
+            // 初始随机好运 (确保首次刮出的内容是随机好运)
+            const initialLuck = getRandomLuck();
+            updatePrizeContent(initialLuck);
+            // 绘制涂层 (完全覆盖)
+            drawCoating();
+            // 事件绑定
+            attachEvents();
+        }
+        
+        // 新增功能：重置按钮绑定 + 一键刮开按钮
+        const resetBtn = document.getElementById('resetBtn');
+        const revealAllBtn = document.getElementById('revealAllBtn');
+        
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                // 重置全新刮卡: 随机好运 + 恢复涂层完全覆盖
+                fullyResetAndNewLuck();
+            });
+        }
+        
+        if (revealAllBtn) {
+            revealAllBtn.addEventListener('click', () => {
+                // 一键刮开所有涂层 (涂层完全透明 直接看到祝福)
+                revealAllCoating();
+            });
+        }
+        
+        // 注意: 因为canvas涂层绘图和重置操作需要确保全局合成模式恢复正常重置时的涂层绘制
+        // 重置涂层时调用了drawCoating，里面设置了source-over，所以保证重置涂层后涂层完全不透明。
+        // 额外添加监听窗口加载后尺寸自适应无影响，但canvas物理像素固定所以无需resize调整。
+        // 但是为了容器样式调整后映射依旧准确（已经依赖getBoundingClientRect, 动态适配）
+        // 最终启动
+        initScratchCard();
+        
+        // 附加: 防止移动端页面滚动及上下文菜单
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        // 为了更好的触感润色，如果涂层因为刮擦过多全透明了，重置按钮可恢复欢乐。
+        // 同时用户可能因意外全部透明，“一键刮开”已经是全透明, 重置可刷新。
+        // 也可以增加涂层剩余检测，非必要但体验完美
+        // 可选：添加涂层透明度判断? 为了趣味，不需要额外复杂逻辑。
+        // 刮擦时确保canvas的绘图保存底层好运就是随机的。
+        // 当重置涂层后 涂层会覆盖新的涂层，而底层内容已更新，完美。
+        // 全部刮开不需要改变随机内容, 符合额外需求。
+        // 顺便兼容移动端将canvas区域完全可刮。
+        // 提升性能: 防止频繁 stroke 但没事。
+        console.log("好运刮刮卡已启动！刮出你的考试祝福✨");
+    })();
+</script>
+</body>
+</html>
